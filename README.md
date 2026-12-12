@@ -7,7 +7,10 @@ It only transcribes label information. It gives no medical advice. Every screen 
 ## What it does
 - Pick one of 3 sample strips (expired, expiring soon, OK — dates relative to today so the demo always works) or upload a strip photo.
 - Review and edit every field before saving. Unknown fields stay empty. Nothing is invented.
-- Today's schedule (सुबह / दोपहर / रात) with one-tap लिया / छूटा and a 7-day adherence %.
+- Today's schedule (सुबह / दोपहर / रात) with one-tap लिया / छूटा, a 7-day strip, and % of *recorded* doses taken (unrecorded doses are not counted — stated on screen).
+- Expired/expiring-soon alert banner; medicines sorted most-urgent first; expired medicines cannot be marked लिया.
+- Refill estimate (labelled, assumes 1 tablet per dose; unknown quantity shows nothing) in the card and caregiver share; quantity decrements on लिया so it stays current.
+- Larger-text toggle for elderly eyes, persisted on the device.
 - Expiry badges with text and colour. Expiry counts to the end of the expiry month.
 - सुनिए reads the medicine aloud (Web Speech, hi-IN), with a message if the device has no voice.
 - Caregiver summary in Hindi and English: copy it or open WhatsApp (`wa.me`).

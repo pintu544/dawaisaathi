@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   adherence, buildShareText, daysUntilExpiry, dateKey, DISCLAIMER_EN, DISCLAIMER_HI, expiryStatus, formatExpiry,
-  SLOT_EN, SLOT_HI, SLOTS, speechText, todaysDoses,
+  refillEstimate, SLOT_EN, SLOT_HI, SLOTS, sortByExpiry, speechText, todaysDoses, weeklyStrip,
   type DoseRecord, type DoseSlot, type DoseStatus, type Medicine,
 } from './lib/medicine';
 import { extractFromImage, extractFromSample, type ExtractResult } from './lib/extract';
@@ -54,6 +54,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
   const [toast, setToast] = useState('');
+  const [large, setLarge] = useState(() => { try { return localStorage.getItem('dawaisaathi:large') === '1'; } catch { return false; } });
   const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const now = new Date();
@@ -70,9 +71,18 @@ export default function App() {
 
   useEffect(() => { if (draft) formRef.current?.querySelector('input')?.focus(); }, [extract]);
 
+  useEffect(() => {
+    document.documentElement.style.fontSize = large ? '25px' : '20px';
+    try { localStorage.setItem('dawaisaathi:large', large ? '1' : '0'); } catch { /* ignore */ }
+  }, [large]);
+
   const doses = useMemo(() => todaysDoses(medicines, records, new Date()), [medicines, records]);
   const adh = adherence(records, now);
   const shareText = buildShareText(medicines, records, now);
+  const strip = weeklyStrip(records, now);
+  const sortedMeds = sortByExpiry(medicines, now);
+  const expiredCount = medicines.filter((m) => expiryStatus(m, now) === 'expired').length;
+  const soonCount = medicines.filter((m) => expiryStatus(m, now) === 'expiring-soon').length;
 
   function startDraft(r: ExtractResult) {
     setExtract(r);
@@ -111,11 +121,18 @@ export default function App() {
 
   function mark(medicineId: string, slot: DoseSlot, status: DoseStatus) {
     const date = dateKey(new Date());
-    setData((d) => ({
-      ...d,
-      records: [...d.records.filter((r) => !(r.medicineId === medicineId && r.date === date && r.slot === slot)),
-        { medicineId, date, slot, status }],
-    }));
+    setData((d) => {
+      const prev = d.records.find((r) => r.medicineId === medicineId && r.date === date && r.slot === slot);
+      // Keep refill estimate current: 1 tablet per taken dose.
+      // Quantity 0 = unknown, never adjusted into an invented count.
+      const delta = prev?.status === status ? 0 : status === 'taken' ? -1 : prev?.status === 'taken' ? 1 : 0;
+      return {
+        medicines: d.medicines.map((m) => m.id === medicineId && m.quantity > 0
+          ? { ...m, quantity: Math.max(0, m.quantity + delta) } : m),
+        records: [...d.records.filter((r) => !(r.medicineId === medicineId && r.date === date && r.slot === slot)),
+          { medicineId, date, slot, status }],
+      };
+    });
   }
 
   function remove(m: Medicine) {
@@ -161,6 +178,9 @@ export default function App() {
       <header className="top">
         <h1>दवाई साथी <span lang="en">DawaiSaathi</span></h1>
         <p>दवा की पट्टी पढ़ें, समय याद रखें, परिवार को बताएँ।</p>
+        <button type="button" className="btn btn-large-toggle" aria-pressed={large} onClick={() => setLarge((v) => !v)}>
+          {large ? 'अक्षर छोटे करें Smaller text' : 'अक्षर बड़े करें Larger text'}
+        </button>
       </header>
 
       <div className="disclaimer" role="note">
@@ -169,6 +189,13 @@ export default function App() {
       </div>
 
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
+
+      {(expiredCount > 0 || soonCount > 0) && (
+        <div className="alert" role="alert">
+          {expiredCount > 0 && <p>⛔ {expiredCount} दवा एक्सपायर हो चुकी है — इस्तेमाल न करें। <span lang="en">{expiredCount} expired — do not use.</span></p>}
+          {soonCount > 0 && <p>⚠️ {soonCount} दवा जल्द एक्सपायर होगी। <span lang="en">{soonCount} expiring soon.</span></p>}
+        </div>
+      )}
 
       <section aria-labelledby="add-h">
         <h2 id="add-h">दवा जोड़ें <span lang="en">Add medicine</span></h2>
@@ -250,12 +277,23 @@ export default function App() {
             <p>अभी कोई रिकॉर्ड नहीं। नीचे “लिया” या “छूटा” दबाएँ। <span lang="en">No records yet.</span></p>
           ) : (
             <>
-              <p className="adh-num"><strong>{adh.percent}%</strong> दवा समय पर ली (7 दिन) <span lang="en">adherence</span></p>
+              <p className="adh-num"><strong>{adh.percent}%</strong> दर्ज खुराकों में से ली (7 दिन) <span lang="en">of recorded doses taken</span></p>
+              <p className="small">बिना दर्ज खुराकें गिनी नहीं गईं। <span lang="en">Unrecorded doses are not counted.</span></p>
               <div className="bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={adh.percent}
                 aria-label={`Adherence ${adh.percent}%`}><div style={{ width: `${adh.percent}%` }} /></div>
               <p className="small">{adh.taken} ली, {adh.missed} छूटी</p>
             </>
           )}
+        </div>
+        <div className="strip" aria-label="Last 7 days">
+          {strip.map((d) => (
+            <span key={d.date} role="img" aria-label={`${d.date}: ${d.taken} taken, ${d.missed} missed`}
+              className={`strip-day ${d.missed > 0 ? 'strip-missed' : d.taken > 0 ? 'strip-taken' : 'strip-none'}`}
+              title={`${d.date}: ${d.taken} taken, ${d.missed} missed`}>
+              {d.taken > 0 && d.missed > 0 ? '✔✖' : d.missed > 0 ? '✖' : d.taken > 0 ? '✔' : '·'}
+            </span>
+          ))}
+          <span className="small">पिछले 7 दिन <span lang="en">Last 7 days</span></span>
         </div>
         {doses.length === 0 ? (
           <p className="small">आज के लिए कोई दवा तय नहीं है।</p>
@@ -277,8 +315,9 @@ export default function App() {
                       <p className="state">{status === 'taken' ? '✔ लिया Taken' : '✖ छूटा Missed'}</p>
                     )}
                     <div className="btns">
-                      <button type="button" className="btn btn-take" aria-pressed={status === 'taken'}
-                        aria-label={`${m.name} ${SLOT_HI[slot]} लिया Taken`} onClick={() => mark(m.id, slot, 'taken')}>लिया</button>
+                      <button type="button" className="btn btn-take" aria-pressed={status === 'taken'} disabled={exp === 'expired'}
+                        aria-label={exp === 'expired' ? `${m.name} एक्सपायर है, न लें Expired, do not take` : `${m.name} ${SLOT_HI[slot]} लिया Taken`}
+                        onClick={() => mark(m.id, slot, 'taken')}>{exp === 'expired' ? 'एक्सपायर - न लें' : 'लिया'}</button>
                       <button type="button" className="btn btn-miss" aria-pressed={status === 'missed'}
                         aria-label={`${m.name} ${SLOT_HI[slot]} छूटा Missed`} onClick={() => mark(m.id, slot, 'missed')}>छूटा</button>
                     </div>
@@ -293,7 +332,7 @@ export default function App() {
       <section aria-labelledby="meds-h">
         <h2 id="meds-h">मेरी दवाइयाँ <span lang="en">My medicines</span></h2>
         {medicines.length === 0 && <p className="small">ऊपर से दवा जोड़ें।</p>}
-        {medicines.map((m) => {
+        {sortedMeds.map((m) => {
           const st = expiryStatus(m, now);
           const days = daysUntilExpiry(m, now);
           const b = BADGE[st];
@@ -305,6 +344,11 @@ export default function App() {
                 {st === 'expired' ? `(${-days} दिन पहले)` : `(${days} दिन बाकी)`}</p>
               <p>समय: {m.doseTimes.length ? m.doseTimes.map((s) => SLOT_HI[s]).join(', ') : 'तय नहीं'}
                 {m.quantity > 0 ? ` · ${m.quantity} गोलियाँ` : ''}</p>
+              {(() => { const r = refillEstimate(m); return r ? (
+                <p className={r.low ? 'refill refill-low' : 'refill'}>
+                  {r.low ? '⚠️ ' : ''}गोलियाँ अंदाज़न {r.daysLeft} दिन चलेंगी (1 गोली/समय मानकर)
+                  <span lang="en"> Estimate {r.daysLeft} days left, assuming 1 tablet per dose.</span>
+                </p>) : null; })()}
               {m.note && <p className="small">नोट: {m.note}</p>}
               <div className="btns">
                 <button type="button" className="btn btn-secondary" onClick={() => speak(m)}

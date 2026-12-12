@@ -115,12 +115,16 @@ export function buildShareText(medicines: Medicine[], records: DoseRecord[], now
     } else if (st === 'expiring-soon') {
       lines.push(`   ⚠️ जल्द एक्सपायर (${daysUntilExpiry(m, now)} दिन) / Expiring soon (${daysUntilExpiry(m, now)} days)`);
     }
+    const refill = refillEstimate(m);
+    if (refill?.low) {
+      lines.push(`   ⚠️ गोलियाँ जल्द खत्म हो सकती हैं (अंदाज़न ${refill.daysLeft} दिन, 1 गोली/समय मानकर) / Tablets may run out soon (estimate ${refill.daysLeft} days, assuming 1 tablet per dose)`);
+    }
   });
   lines.push('');
   lines.push(
     adh.percent === null
       ? 'पिछले 7 दिन: अभी कोई रिकॉर्ड नहीं / Last 7 days: no records yet'
-      : `पिछले 7 दिन में दवा ली: ${adh.percent}% (${adh.taken} ली, ${adh.missed} छूटी) / Last 7 days adherence: ${adh.percent}% (${adh.taken} taken, ${adh.missed} missed)`,
+      : `पिछले 7 दिन दर्ज खुराकों में से ली: ${adh.percent}% (${adh.taken} ली, ${adh.missed} छूटी; बिना दर्ज खुराकें गिनी नहीं गईं) / Last 7 days: ${adh.percent}% of recorded doses taken (${adh.taken} taken, ${adh.missed} missed; unrecorded doses not counted)`,
   );
   lines.push('');
   lines.push(DISCLAIMER_HI);
@@ -133,4 +137,43 @@ export function speechText(m: Medicine, now: Date = new Date()): string {
   const st = expiryStatus(m, now);
   const exp = st === 'expired' ? 'यह दवा एक्सपायर हो चुकी है। इस्तेमाल न करें।' : st === 'expiring-soon' ? 'यह दवा जल्द एक्सपायर होगी।' : '';
   return `${m.name} ${m.strength}. खाने का समय: ${slots}. एक्सपायरी ${m.expiryMonth} महीना ${m.expiryYear}. ${exp} डॉक्टर या फार्मासिस्ट से पूछें।`;
+}
+
+export interface RefillEstimate { daysLeft: number; low: boolean }
+export const REFILL_LOW_DAYS = 7;
+
+/**
+ * Estimate only: assumes 1 tablet per scheduled dose and that `quantity`
+ * is the count left on the strip. Unknown quantity or no schedule => null,
+ * never a guessed number.
+ */
+export function refillEstimate(med: Pick<Medicine, 'quantity' | 'doseTimes'>): RefillEstimate | null {
+  if (!Number.isFinite(med.quantity) || med.quantity <= 0 || med.doseTimes.length === 0) return null;
+  const daysLeft = Math.floor(med.quantity / med.doseTimes.length);
+  return { daysLeft, low: daysLeft <= REFILL_LOW_DAYS };
+}
+
+export interface DayStrip { date: string; taken: number; missed: number }
+
+/** Last 7 days oldest -> today, recorded doses only. */
+export function weeklyStrip(records: DoseRecord[], now: Date = new Date()): DayStrip[] {
+  const out: DayStrip[] = [];
+  for (let age = 6; age >= 0; age--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - age);
+    const key = dateKey(d);
+    const day = records.filter((r) => r.date === key);
+    out.push({
+      date: key,
+      taken: day.filter((r) => r.status === 'taken').length,
+      missed: day.filter((r) => r.status === 'missed').length,
+    });
+  }
+  return out;
+}
+
+/** Most urgent first: expired, then expiring soon, then OK; by days to expiry inside each group. */
+export function sortByExpiry(medicines: Medicine[], now: Date = new Date()): Medicine[] {
+  const rank: Record<ExpiryStatus, number> = { expired: 0, 'expiring-soon': 1, ok: 2 };
+  return [...medicines].sort((a, b) =>
+    rank[expiryStatus(a, now)] - rank[expiryStatus(b, now)] || daysUntilExpiry(a, now) - daysUntilExpiry(b, now));
 }

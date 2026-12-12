@@ -108,3 +108,48 @@ describe('extraction', () => {
     expect(parseOcrResponse('nope').confidence).toBe(0);
   });
 });
+
+import { refillEstimate, sortByExpiry, weeklyStrip } from './medicine';
+
+describe('refill estimate (labelled estimate, 1 tablet/dose)', () => {
+  it('floors days and flags low', () => {
+    expect(refillEstimate(med({ quantity: 10, doseTimes: ['morning', 'night'] }))).toEqual({ daysLeft: 5, low: true });
+    expect(refillEstimate(med({ quantity: 30, doseTimes: ['morning'] }))).toEqual({ daysLeft: 30, low: false });
+  });
+  it('never guesses unknown quantity or schedule', () => {
+    expect(refillEstimate(med({ quantity: 0 }))).toBeNull();
+    expect(refillEstimate(med({ doseTimes: [] }))).toBeNull();
+  });
+  it('share text warns only when low, with assumption stated', () => {
+    expect(buildShareText([med({ quantity: 4 })], [], now)).toContain('assuming 1 tablet per dose');
+    expect(buildShareText([med({ quantity: 60, doseTimes: ['morning'] })], [], now)).not.toContain('run out soon');
+  });
+});
+
+describe('weekly strip & expiry sort', () => {
+  it('strip is 7 days oldest to today', () => {
+    const strip = weeklyStrip([
+      { medicineId: 'a', date: '2027-01-10', slot: 'morning', status: 'taken' },
+      { medicineId: 'a', date: '2027-01-04', slot: 'night', status: 'missed' },
+    ], now);
+    expect(strip).toHaveLength(7);
+    expect(strip[0]).toEqual({ date: '2027-01-04', taken: 0, missed: 1 });
+    expect(strip[6]).toEqual({ date: '2027-01-10', taken: 1, missed: 0 });
+  });
+  it('sorts expired first, then soon, then ok', () => {
+    const sorted = sortByExpiry([
+      med({ id: 'ok', expiryMonth: 8, expiryYear: 2027 }),
+      med({ id: 'soon', expiryMonth: 1, expiryYear: 2027 }),
+      med({ id: 'exp', expiryMonth: 9, expiryYear: 2026 }),
+    ], now);
+    expect(sorted.map((m) => m.id)).toEqual(['exp', 'soon', 'ok']);
+  });
+});
+
+describe('adherence honesty wording', () => {
+  it('share text says recorded doses only', () => {
+    const t = buildShareText([med()], [{ medicineId: 'a', date: '2027-01-10', slot: 'morning', status: 'taken' }], now);
+    expect(t).toContain('of recorded doses taken');
+    expect(t).toContain('unrecorded doses not counted');
+  });
+});
