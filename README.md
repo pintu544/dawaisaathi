@@ -27,13 +27,21 @@ Node 20.19+ or 22.12+.
 
 Note: with npm 10.9.4 a plain `npm install` failed here with `Cannot read properties of null (reading 'edgesOut')`. `.npmrc` sets `legacy-peer-deps=true`, which avoided it.
 
-## Photo reading (optional)
-Set `VITE_OCR_ENDPOINT` at build time. The app POSTs `multipart/form-data` with the file in field `image` and expects JSON:
+## Photo reading (Azure Vision via server-side proxy)
+`ocr-proxy/` is a dependency-free Lambda that holds `AZURE_VISION_API_KEY` +
+`AZURE_VISION_ENDPOINT` in its own environment and calls Azure Vision Read
+(Image Analysis 4.0). The browser only knows the proxy's public URL:
+set `VITE_OCR_ENDPOINT=<Lambda Function URL>` at build time. The app POSTs
+raw image bytes and expects JSON:
 ```json
 { "name": "...", "strength": "...", "expiryMonth": 8, "expiryYear": 2027,
-  "doseTimes": ["morning"], "quantity": 10, "confidence": 0.9 }
+  "doseTimes": ["morning"], "quantity": 10, "confidence": 0.75 }
 ```
-Missing or invalid fields become unknown. Without the variable, or on any error, all fields are unknown with confidence 0 and the user types them in. No OCR endpoint is included in this repo.
+The key must never be a `VITE_` variable (those ship in the browser bundle).
+Missing/invalid fields become unknown; expiry is read only next to an
+EXP/USE BY marker; confidence is capped at 0.75 so the confirm screen always
+asks the user to check. Without the variable, or on any error, all fields are
+unknown with confidence 0 and the user types them in. See `ocr-proxy/README.md`.
 
 ## Layout
 - `src/lib/medicine.ts` pure logic: expiry, today's doses, adherence, share text.

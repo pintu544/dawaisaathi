@@ -43,7 +43,7 @@ Option A (console, simplest): Amplify console > Create new app > GitHub > pick t
 
 Option B (Amplify Gen 3 CLI): run `npx ampx --help` and the current Amplify docs to confirm whether `amplifygen3 create` / `deploy` exists in your version, then use what the docs show. Verify it before relying on it.
 
-Optional: set `VITE_OCR_ENDPOINT` in Amplify environment variables only if you have your own OCR endpoint.
+OCR: deploy `ocr-proxy/` Lambda first (see `ocr-proxy/README.md`; key+endpoint in Lambda env only), then set `VITE_OCR_ENDPOINT=<Function URL>` in Amplify environment variables and redeploy.
 
 ## 6. Verify the live URL
 ```bash

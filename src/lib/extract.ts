@@ -77,7 +77,12 @@ export function parseOcrResponse(data: unknown): ExtractResult {
   return { fields, confidence, needsManualEntry: found < 6 || confidence < 0.8, source: found === 0 ? 'none' : 'ocr' };
 }
 
-/** Send the photo to VITE_OCR_ENDPOINT (multipart "image"). Without an endpoint or on any failure: all unknown. */
+/**
+ * Send the photo as raw bytes to VITE_OCR_ENDPOINT — the public URL of the
+ * ocr-proxy Lambda, which holds the Azure Vision key server-side. The key
+ * must never be a VITE_ variable (those ship in the browser bundle).
+ * Without an endpoint or on any failure: all unknown, manual entry.
+ */
 export async function extractFromImage(
   file: File,
   endpoint: string | undefined = import.meta.env.VITE_OCR_ENDPOINT,
@@ -87,9 +92,11 @@ export async function extractFromImage(
     return unknownResult('फ़ोटो से पढ़ने की सुविधा चालू नहीं है। कृपया जानकारी खुद भरें।');
   }
   try {
-    const body = new FormData();
-    body.append('image', file);
-    const res = await fetchImpl(endpoint, { method: 'POST', body });
+    const res = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': file.type || 'image/jpeg' },
+      body: file,
+    });
     if (!res.ok) return unknownResult('फ़ोटो पढ़ी नहीं जा सकी। कृपया जानकारी खुद भरें।');
     return parseOcrResponse(await res.json());
   } catch {

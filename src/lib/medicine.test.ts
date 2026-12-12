@@ -91,14 +91,14 @@ describe('extraction', () => {
     expect(r.confidence).toBe(0);
     expect(r.needsManualEntry).toBe(true);
   });
-  it('image with endpoint: posts FormData and keeps only valid fields', async () => {
+  it('image with endpoint: posts raw bytes and keeps only valid fields', async () => {
     let body: unknown;
     const f = (async (_u: string, init: RequestInit) => {
       body = init.body;
       return new Response(JSON.stringify({ name: 'Zinc', expiryMonth: 13, expiryYear: 2028, confidence: 0.9 }));
     }) as unknown as typeof fetch;
     const r = await extractFromImage(new File(['x'], 'a.jpg'), 'https://x.test', f);
-    expect(body).toBeInstanceOf(FormData);
+    expect(body).toBeInstanceOf(File);
     expect(r.fields.name).toBe('Zinc');
     expect(r.fields.expiryMonth).toBeNull();
     expect(r.fields.strength).toBeNull();
