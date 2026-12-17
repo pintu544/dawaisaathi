@@ -2,7 +2,7 @@
 
 | Time | Screen | Voiceover |
 |---|---|---|
-| 0:00-0:15 | Phone photo of a medicine strip with tiny English print, then Pintu's face or title card | "My parents in Bihar take several medicines. The print is tiny, in English, and the dates are MM/YYYY. I live far away. I built DawaiSaathi." |
+| 0:00-0:15 | Phone photo of a medicine strip with tiny English print, then the maintainer's face or title card | "My parents in Bihar take several medicines. The print is tiny, in English, and the dates are MM/YYYY. I live far away. I built DawaiSaathi." |
 | 0:15-0:30 | Open live URL on a phone. Show Hindi header and the disclaimer banner | "It is in Hindi first, big type, big buttons, no login. It only reads the label. It never gives medical advice." |
 | 0:30-0:55 | Empty state, tap the three sample cards one by one | "I start with nothing. I pick a sample strip. It reads name, strength, expiry and timing." |
 | 0:55-1:20 | Confirm form: edit one field, tap Save. Repeat for the other two samples | "Before saving I check every field. If it cannot read something, it stays blank. It never guesses." |

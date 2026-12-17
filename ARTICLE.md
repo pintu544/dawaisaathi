@@ -1,6 +1,6 @@
 # DawaiSaathi: a Hindi medicine-strip helper for parents who live far from their children
 
-*By Pintu Kumar. Built for the AWS Amplify Your Ideas hackathon, Social Good category.*
+*By the maintainer. Built for the AWS Amplify Your Ideas hackathon, Social Good category.*
 
 ## The problem I know from home
 

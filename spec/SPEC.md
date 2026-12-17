@@ -25,4 +25,4 @@ No diagnosis, no dosage recommendation, no drug-interaction advice, no substitut
 ## Acceptance
 - vitest: expiry status/days, schedule generation, adherence %, share-text builder, sample extraction.
 - `npm run build` + typecheck clean; static dist deployable to Amplify (amplify.yml).
-- README, ARTICLE.md (500+ words), VIDEO_SCRIPT.md (<3 min), DEPLOY.md (exact Pintu commands; no deploy done by agent).
+- README, ARTICLE.md (500+ words), VIDEO_SCRIPT.md (<3 min), DEPLOY.md (exact the maintainer commands; no deploy done by agent).

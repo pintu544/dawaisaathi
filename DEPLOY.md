@@ -1,4 +1,4 @@
-# DEPLOY.md: steps for Pintu
+# DEPLOY.md: steps for the maintainer
 
 Nothing has been deployed, committed, or submitted by the build agent. Deadline: **15 Jan 2027 23:59 PST** (16 Jan 2027, 13:29 IST).
 
@@ -36,7 +36,7 @@ gh repo create pintu544/dawaisaathi --public --source=. --push \
   --description "Hindi-first medicine strip helper: expiry alerts, dose tracking, WhatsApp caregiver share"
 gh repo edit pintu544/dawaisaathi --add-topic aws-amplify --add-topic react --add-topic typescript --add-topic hindi --add-topic accessibility --add-topic social-good
 ```
-Add the live URL with `gh repo edit --homepage <url>` after step 5. Check with `gh repo view`. Confirm the git identity is Pintu Kumar <64580363+pintu544@users.noreply.github.com> first.
+Add the live URL with `gh repo edit --homepage <url>` after step 5. Check with `gh repo view`. Confirm the git identity is the maintainer <64580363+pintu544@users.noreply.github.com> first.
 
 ## 5. Amplify Hosting
 Option A (console, simplest): Amplify console > Create new app > GitHub > pick the repo and `main`. It reads `amplify.yml` (build output `dist`). Deploy.

@@ -6,4 +6,4 @@
 - [x] amplify.yml + README + ARTICLE.md + VIDEO_SCRIPT.md + DEPLOY.md
 - [x] Codex attempted (ENOSPC + model-refresh timeout, no app files) -> Kiro build fallback + strict self-review; fixed relative sample expiry dates
 - [x] Verify: npm test, typecheck, build, serve+curl
-- [ ] Pintu-only: AWS account/Builder Center, eligibility Rules-tab confirm, Agent Toolkit skill install+proof, Amplify deploy, GitHub repo, video record, article publish, submit Social Good
+- [ ] owner-only: AWS account/Builder Center, eligibility Rules-tab confirm, Agent Toolkit skill install+proof, Amplify deploy, GitHub repo, video record, article publish, submit Social Good
